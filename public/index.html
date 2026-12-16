@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Local Lookalike</title>
+<meta name="description" content="Upload an inspo photo and find the same or similar pieces from Egyptian local brands, with real prices.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{
+  --bg:#F4F3F6; --surface:#FFFFFF; --ink:#1C1A21; --muted:#6A6474; --line:#E2DEE8;
+  --accent:#6B2E5F; --accent-ink:#FFFFFF; --accent-soft:#F1E6EE;
+  --same:#1F7A4D; --same-soft:#E3F3EA; --close:#8A5A00; --close-soft:#FBF0DA; --part:#5A5F73; --part-soft:#ECEDF2; --err:#B3261E;
+  --f-display:"Syne",system-ui,sans-serif; --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141217; --surface:#1E1B23; --ink:#EEEAF2; --muted:#A39CAD; --line:#332E3A;
+  --accent:#D89AC8; --accent-ink:#1C1A21; --accent-soft:#3A2636;
+  --same:#6FD39F; --same-soft:#163326; --close:#F0C060; --close-soft:#3A2E12; --part:#B9BDCC; --part-soft:#2A2A33; --err:#FF8A80; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding:24px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(30px,6vw,46px);letter-spacing:-.02em;line-height:1;margin:0}
+h1 span{color:var(--accent)}
+.tag{color:var(--muted);max-width:56ch;margin:8px 0 0}
+.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:16px;min-width:0}
+h2{font-family:var(--f-display);font-size:20px;margin:0}
+.label{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.drop{border:1.5px dashed var(--line);border-radius:12px;min-height:200px;display:grid;place-items:center;text-align:center;padding:14px;cursor:pointer;position:relative;overflow:hidden;background:var(--bg)}
+.drop.over,.drop:focus-within{border-color:var(--accent)}
+.drop img{max-height:320px;max-width:100%;border-radius:8px;object-fit:contain}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.field{display:flex;flex-direction:column;gap:6px;flex:1 1 140px;min-width:0}
+input[type=number],input[type=text],input[type=password],textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{min-height:60px;resize:vertical}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;font-weight:700;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 14px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-size:16px;padding:13px 18px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.small{font-size:13px;color:var(--muted)}
+details summary{cursor:pointer;font-weight:700}
+.brandlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:220px;overflow:auto}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 10px;background:var(--bg)}
+.chip button{border:0;padding:0 4px;background:none;color:var(--muted);font-size:14px;line-height:1}
+.chip.ok{border-color:var(--same)} .chip.fail{border-color:var(--err);color:var(--err)} .chip.run{border-color:var(--accent)}
+.bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.notice{border-radius:10px;padding:12px 14px;background:var(--accent-soft);font-size:14px}
+.notice.err{background:transparent;border:1px solid var(--err);color:var(--err)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.group{display:flex;flex-direction:column;gap:10px}
+.group h3{font-family:var(--f-display);font-size:16px;margin:8px 0 0}
+.count{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;background:var(--surface);min-width:0}
+.card .ph{aspect-ratio:3/4;background:var(--bg);max-width:100%}
+.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card .body{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.brand{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.name{font-weight:700;line-height:1.3}
+.price{font-family:var(--f-mono);font-size:17px;font-variant-numeric:tabular-nums}
+.was{font-family:var(--f-mono);font-size:13px;color:var(--muted);text-decoration:line-through;margin-left:6px}
+.why{font-size:13px;color:var(--muted)}
+.card a{color:var(--accent);font-weight:700;text-decoration:none;margin-top:auto}
+.badge{align-self:flex-start;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:6px}
+.b-same{background:var(--same-soft);color:var(--same)} .b-close{background:var(--close-soft);color:var(--close)} .b-partial{background:var(--part-soft);color:var(--part)}
+.empty{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Local <span>Lookalike</span></h1>
+    <p class="tag">Add an inspo photo. It searches Egyptian local brands' own websites and shows the same or similar pieces under your budget, with real prices.</p>
+  </header>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Your inspo</h2>
+      <label class="drop" id="drop" for="file">
+        <input type="file" id="file" accept="image/*">
+        <div id="dropInner"><strong>Tap to add a photo</strong><br><span class="small">A screenshot from Pinterest, SHEIN or TikTok works. On a computer you can also drag it here or paste it.</span></div>
+      </label>
+      <div class="row">
+        <div class="field"><label class="label" for="budget">Max price (EGP)</label><input type="number" id="budget" min="0" step="10" value="700"></div>
+        <div class="field"><label class="label" for="queries">Searches per brand</label><input type="number" id="queries" min="1" max="4" value="2"></div>
+      </div>
+      <div class="field"><label class="label" for="notes">Anything specific? (optional)</label><textarea id="notes" placeholder="e.g. must be white or cream"></textarea></div>
+      <div class="field" id="codeField" hidden><label class="label" for="code">Access code</label><input type="password" id="code" autocomplete="off"><span class="small">Ask the person who shared this link for the code.</span></div>
+      <button class="primary" id="go" disabled>Find matches</button>
+      <button id="stop" hidden>Stop</button>
+      <div id="statusBox" hidden><div class="small" id="statusText"></div><div class="bar"><i id="barFill"></i></div></div>
+      <div id="notice"></div>
+      <details>
+        <summary>Brands searched (<span id="brandCount">0</span>)</summary>
+        <p class="small">Add a brand by its website address. Works with most Shopify stores.</p>
+        <div class="row"><div class="field"><label class="label" for="newBrand">Brand website</label><input type="text" id="newBrand" placeholder="example-eg.com"></div><button id="addBrand">Add</button></div>
+        <div class="brandlist" id="brandList"></div>
+        <button id="resetBrands" style="margin-top:10px">Restore default list</button>
+      </details>
+    </section>
+
+    <section class="panel">
+      <div class="row" style="justify-content:space-between;align-items:center"><h2>Matches</h2><span class="count" id="resMeta"></span></div>
+      <div id="analysis" hidden><span class="label">Looking for</span><div id="anSummary"></div><div class="pills" id="anPills"></div></div>
+      <div id="results"><p class="empty">Add a photo and tap <strong>Find matches</strong>. Searching about 65 brands takes 1–2 minutes.</p></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+const DEFAULT_BRANDS = [
+ ["Browntoast","browntoast.co"],["Diss + Miss","dissmiss-eg.com"],["Leil","leilofficial.shop"],["Civilian","civvy.shop"],
+ ["Susie","susieeg.net"],["Coconut Basics","coconutbasics.com"],["Cloud Clothing","cloud-clothing.co"],["Blanks","blanksandco.com"],
+ ["Basic Couture","basicouture.com"],["Jelika","jelika-eg.com"],["Illusion","illusionegy.myshopify.com"],["Mia","miaegy.com"],
+ ["Nawara","shopnawaraa.com"],["Ailah","ailah.co"],["Freyya","freyya-eg.com"],["Few","fewegy.com"],["Amalia","amaliaeg.com"],
+ ["Locco","loccoeg.com"],["Oshé","oshestor.com"],["Cielito","cielitoeg.com"],["Frenchee","frencheethelabel.com"],["Zentia","zentiaegypt.com"],
+ ["Sleek","sleekkshop.com"],["Wearth","shopwearth.com"],["Redefined","redefinedofficial.com"],["NA Studio","nastudioofficial.com"],
+ ["Eighties","eightieseg.com"],["Clue","cluewear.com"],["Camicie","camicie-eg.com"],["Peonies","peonieswomen.com"],
+ ["Myra","myraselection.com"],["House of Tamm","houseoftamm.com"],["Hart","hart-store.com"],["Silq","shopsilq.com"],
+ ["Fragile","fragile-eg.myshopify.com"],["We Wear","weweareg.com"],["The Petite Concept","thepetiteconcept.com"],["Athze","athze.com"],
+ ["Jiggy & Co","jiggyandco.com"],["Malabisy","malabisy.com"],["Najlah","najlahstudio.com"],["Delma","delma-co.myshopify.com"],
+ ["Yonyo","yonyoeg.com"],["Else","thisiselse.com"],["Kulture","kultureeg.com"],["Ray","ray-eg.com"],["Aida","shopaidaeg.com"],
+ ["Bazic","shopbazic.com"],["Notfound","notfoundco.com"],["Wahm","wahm-eg.com"],["Kamzi","kamzi.store"],["Coddiwmple","coddiwmple.com"],
+ ["Suna","sunathelabel.com"],["Peppers","itspeppers.com"],["Madau","madaushop.com"],["Urban Threads","urbanthreadseg.com"],
+ ["Muk","mukwear.com"],["Twentyseven","twentyseven-eg.com"],["Sass","sass-eg.shop"],["Nuude","nuudeapparel.com"],
+ ["Nine to Five","nine-tofive.com"],["Fools","fools-eg.com"],["Cielo Denim","cielodenim.com"],["Krome","krome.website"],
+ ["Fling","flingeg.myshopify.com"],["Hushy","hushywear.com"],["Bou","theboushop.com"]
+];
+const $ = id => document.getElementById(id);
+const store = {get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let brands = store.get("ll.brands", null) || DEFAULT_BRANDS.map(([name,site])=>({name,site}));
+let photo = null, running = false, stopped = false;
+const brandState = {};
+$("code").value = store.get("ll.code","");
+
+function el(tag, attrs={}, ...kids){const e=document.createElement(tag);for(const[k,v] of Object.entries(attrs)){if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else e.setAttribute(k,v)}e.append(...kids.filter(k=>k!=null));return e}
+const https = u => typeof u==="string"&&u.startsWith("https://")?u:(typeof u==="string"&&u.startsWith("//")?"https:"+u:null);
+const fmt = n => Math.round(n).toLocaleString("en-US");
+
+/* Brands */
+function renderBrands(){
+  $("brandCount").textContent=brands.length;
+  const list=$("brandList"); list.replaceChildren();
+  brands.forEach((b,i)=>{
+    const chip=el("span",{class:"chip "+(brandState[b.site]||""),title:b.site},b.name);
+    const x=el("button",{"aria-label":"Remove "+b.name,text:"×"});
+    x.onclick=()=>{brands.splice(i,1);store.set("ll.brands",brands);renderBrands()};
+    chip.append(x); list.append(chip);
+  });
+}
+$("addBrand").onclick=()=>{
+  const site=$("newBrand").value.trim().toLowerCase().replace(/^https?:\/\//,"").replace(/^www\./,"").replace(/\/.*$/,"");
+  if(!site.includes("."))return;
+  if(!brands.some(b=>b.site===site)){brands.push({name:site.split(".")[0],site});store.set("ll.brands",brands)}
+  $("newBrand").value=""; renderBrands();
+};
+$("resetBrands").onclick=()=>{brands=DEFAULT_BRANDS.map(([name,site])=>({name,site}));store.set("ll.brands",brands);renderBrands()};
+
+/* Photo: shrink to max 1200px JPEG before sending */
+async function setPhoto(file){
+  const url=URL.createObjectURL(file);
+  const img=new Image(); img.src=url; await img.decode().catch(()=>{});
+  if(!img.naturalWidth){notice("That file isn't a photo we can read. Try a JPG or PNG screenshot.",true);return}
+  const scale=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));
+  const c=document.createElement("canvas"); c.width=Math.round(img.naturalWidth*scale); c.height=Math.round(img.naturalHeight*scale);
+  const ctx=c.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,c.width,c.height); ctx.drawImage(img,0,0,c.width,c.height);
+  photo=c.toDataURL("image/jpeg",0.85).split(",")[1];
+  const preview=el("img",{alt:"Your inspo photo"}); preview.src=url;
+  $("dropInner").replaceChildren(preview); $("go").disabled=false; notice("");
+}
+$("file").addEventListener("change",e=>{const f=e.target.files?.[0];if(f)setPhoto(f)});
+const drop=$("drop");
+["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>{const f=e.dataTransfer.files?.[0];if(f)setPhoto(f)});
+window.addEventListener("paste",e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith("image/"));if(it)setPhoto(it.getAsFile())});
+
+/* UI helpers */
+function notice(msg,err){const n=$("notice");n.replaceChildren();if(msg)n.append(el("div",{class:"notice"+(err?" err":""),text:msg}))}
+function status(text,frac){$("statusBox").hidden=false;$("statusText").textContent=text;if(frac!=null)$("barFill").style.width=Math.round(frac*100)+"%"}
+
+function renderResults(items,meta,failed){
+  const box=$("results"); box.replaceChildren(); $("resMeta").textContent=meta||"";
+  const groups=[["same","Same item","b-same"],["close","Close match","b-close"],["partial","Similar, one thing differs","b-partial"]];
+  let total=0;
+  for(const [key,label,cls] of groups){
+    const its=items.filter(i=>i.match===key).sort((a,b)=>a.price-b.price);
+    if(!its.length)continue; total+=its.length;
+    const cards=el("div",{class:"cards"});
+    for(const it of its){
+      const card=el("article",{class:"card"});
+      const src=https(it.image);
+      if(src){const ph=el("div",{class:"ph"});const im=el("img",{alt:it.title,loading:"lazy"});im.src=src;ph.append(im);card.append(ph)}
+      const body=el("div",{class:"body"},el("span",{class:"badge "+cls,text:label}),el("span",{class:"brand",text:it.brand}),el("span",{class:"name",text:it.title}));
+      const p=el("div",{},el("span",{class:"price",text:fmt(it.price)+" EGP"})); if(it.was&&it.was>it.price)p.append(el("span",{class:"was",text:fmt(it.was)}));
+      body.append(p); if(it.why)body.append(el("span",{class:"why",text:it.why}));
+      const u=https(it.url); if(u)body.append(el("a",{href:u,target:"_blank",rel:"noopener"},"View on "+it.brand+" →"));
+      card.append(body); cards.append(card);
+    }
+    box.append(el("div",{class:"group"},el("h3",{},label+" ",el("span",{class:"count",text:String(its.length)})),cards));
+  }
+  if(!total&&!running)box.append(el("p",{class:"empty",text:"No matches under your budget. Try a higher max price, or add more brands."}));
+  if(failed?.length)box.append(el("p",{class:"small",text:"Couldn't search: "+failed.join(", ")+"."}));
+}
+
+/* Server calls */
+async function api(path,body){
+  const r=await fetch("/api/"+path,{method:"POST",headers:{"content-type":"application/json","x-access-code":$("code").value.trim()},body:JSON.stringify(body)});
+  let j={}; try{j=await r.json()}catch{}
+  if(!r.ok){const e=new Error(j.error||"Something went wrong ("+r.status+")."); e.status=r.status; throw e}
+  return j;
+}
+
+async function run(){
+  const budget=Number($("budget").value)||0, nQ=Math.min(4,Math.max(1,Number($("queries").value)||2)), notes=$("notes").value.trim();
+  running=true; stopped=false; $("go").disabled=true; $("stop").hidden=false; notice("");
+  Object.keys(brandState).forEach(k=>delete brandState[k]); renderBrands();
+  $("results").replaceChildren(); $("resMeta").textContent=""; store.set("ll.code",$("code").value.trim());
+
+  try{
+    status("Reading your photo…",0.03);
+    const an=await api("analyze",{image:photo,mediaType:"image/jpeg",notes,queries:nQ});
+    $("analysis").hidden=false; $("anSummary").textContent=an.summary||an.item||"";
+    $("anPills").replaceChildren(...[an.colour,...(an.features||[])].filter(Boolean).map(f=>el("span",{class:"pill",text:String(f)})));
+
+    // Search brands, 6 at a time
+    const pool=[], failed=[]; let done=0, next=0;
+    async function worker(){
+      while(next<brands.length&&!stopped){
+        const b=brands[next++]; brandState[b.site]="run"; renderBrands();
+        try{const r=await api("search",{site:b.site,queries:an.queries});r.products.forEach(p=>pool.push({...p,brand:b.name}));brandState[b.site]="ok"}
+        catch(e){if(e.status===401)throw e;brandState[b.site]="fail";failed.push(b.name)}
+        done++; renderBrands(); status(`Searched ${done} of ${brands.length} brands…`,0.05+0.7*done/brands.length);
+      }
+    }
+    await Promise.all(Array.from({length:6},worker));
+    if(stopped)return finish();
+
+    const seen=new Set();
+    const cands=pool.filter(p=>p.available&&p.price>0&&p.price<=budget&&!seen.has(p.url)&&seen.add(p.url));
+    const matches=[];
+    const ok=brands.length-failed.length;
+    for(let i=0;i<cands.length&&!stopped;i+=40){
+      status(`Comparing ${cands.length} products to your photo…`,0.78+0.2*i/Math.max(1,cands.length));
+      const chunk=cands.slice(i,i+40);
+      const {results}=await api("judge",{analysis:an,notes,candidates:chunk});
+      results.forEach(r=>matches.push({...chunk[r.id],match:r.match,why:r.why}));
+      renderResults(matches,`${ok} brands searched · ${matches.length} matches`,null);
+    }
+    renderResults(matches,`${an.item||"Item"} · under ${fmt(budget)} EGP · ${ok} brands searched`,failed);
+    status(`Done. ${matches.length} matches from ${ok} brands.`,1);
+  }catch(e){
+    if(e.status===401){$("codeField").hidden=false;notice("This site needs an access code. Enter it above and tap Find matches again.",true)}
+    else notice(e.message,true);
+  }
+  finish();
+}
+function finish(){running=false;$("go").disabled=!photo;$("stop").hidden=true}
+$("go").onclick=()=>{if(!running&&photo)run()};
+$("stop").onclick=()=>{stopped=true;status("Stopped.",null)};
+renderBrands();
+})();
+</script>
+</body>
+</html>
